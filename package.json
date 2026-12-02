@@ -1,0 +1,13 @@
+{
+  "name": "dungeon-escape",
+  "version": "1.0.0",
+  "description": "Dungeon Escape — an isometric dark-fantasy dungeon crawler built to showcase Data Structures & Algorithms.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist",
+    "test": "node tests/unit.mjs"
+  },
+  "license": "MIT"
+}

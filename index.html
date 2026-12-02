@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#07060b">
+  <meta name="description" content="Dungeon Escape — an isometric dark-fantasy dungeon crawler where BFS, DFS, Dijkstra, stacks, queues and hash maps power the gameplay.">
+  <title>Dungeon Escape</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307060b'/%3E%3Cpath d='M32 8c8 10 14 16 14 26a14 14 0 0 1-28 0c0-10 6-16 14-26z' fill='%23ff9a3c'/%3E%3Cpath d='M32 26c4 5 7 8 7 13a7 7 0 0 1-14 0c0-5 3-8 7-13z' fill='%23ffd27a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Alegreya+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Dungeon Escape game view"></canvas>
+
+  <!-- ===== loading ===== -->
+  <section id="loading" class="screen show">
+    <div class="loading-box">
+      <h1 class="logo small">Dungeon Escape</h1>
+      <div class="bar"><i id="loadbar"></i></div>
+      <p id="loadtext">Lighting the torches…</p>
+      <p id="loaderror" class="err" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===== main menu ===== -->
+  <section id="menu" class="screen">
+    <div class="menu-col">
+      <h1 class="logo"><span>Dungeon</span><span>Escape</span></h1>
+      <p class="tagline">Every wall hides a shortest path.</p>
+      <nav class="menu-buttons">
+        <button class="btn primary" data-act="new">Start New Game</button>
+        <button class="btn" data-act="continue" id="btn-continue">Continue Game</button>
+        <button class="btn" data-act="levels" id="btn-levels">Level Selection</button>
+        <button class="btn" data-act="howto">How to Play</button>
+        <button class="btn" data-act="settings">Settings</button>
+        <div class="row2">
+          <button class="btn" data-act="sound" id="btn-sound">Sound: On</button>
+          <button class="btn" data-act="credits">Credits</button>
+        </div>
+      </nav>
+    </div>
+    <p class="menu-foot">Built with Data Structures &amp; Algorithms · BFS · DFS · Dijkstra · Stack · Queue · Heap · HashMap · HashSet</p>
+  </section>
+
+  <!-- ===== level select ===== -->
+  <section id="levelselect" class="screen modal-screen">
+    <div class="panel wide">
+      <header><h2>Level Selection</h2><button class="x" data-act="back" aria-label="Close">×</button></header>
+      <div id="levelgrid" class="levelgrid"></div>
+      <p class="muted">Levels unlock as you escape. Replaying a level uses the gear you carried into it.</p>
+    </div>
+  </section>
+
+  <!-- ===== how to play ===== -->
+  <section id="howto" class="screen modal-screen">
+    <div class="panel wide">
+      <header><h2>How to Play</h2><button class="x" data-act="back" aria-label="Close">×</button></header>
+      <div class="cols">
+        <div>
+          <h3>Controls</h3>
+          <table class="keys">
+            <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>Move</td></tr>
+            <tr><td><kbd>Space</kbd></td><td>Attack (every 3rd swing is heavy)</td></tr>
+            <tr><td><kbd>E</kbd></td><td>Interact: gates, chests, cracked walls</td></tr>
+            <tr><td><kbd>H</kbd></td><td>Drink a Health Potion</td></tr>
+            <tr><td><kbd>Z</kbd></td><td>Undo your last step (Stack)</td></tr>
+            <tr><td><kbd>I</kbd></td><td>Inventory</td></tr>
+            <tr><td><kbd>Tab</kbd></td><td>DSA Lab: watch BFS / DFS / Dijkstra</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
+            <tr><td>Mouse click</td><td>Walk to a tile (Dijkstra route) or use a gate/chest</td></tr>
+          </table>
+        </div>
+        <div>
+          <h3>Goal</h3>
+          <p>Find the <b>Dungeon Key</b>, defeat the dungeon’s <b>warden</b>, and step through the exit. Iron gates need a <b>Silver Key</b>.</p>
+          <h3>Dangers</h3>
+          <p>Hidden spike traps flicker when you get close and fire once. Lava burns. Water and rubble slow you down. Enemies chase you along real paths — they use <b>BFS</b> on even ground and <b>Dijkstra</b> where terrain has a cost.</p>
+          <h3>Tips</h3>
+          <p>Potions heal 35. Shields cut damage. Heart Crystals raise max health. Treasure adds to your score and star rating.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== settings ===== -->
+  <section id="settings" class="screen modal-screen">
+    <div class="panel">
+      <header><h2>Settings</h2><button class="x" data-act="back" aria-label="Close">×</button></header>
+      <label class="setting"><span>Master volume</span><input type="range" id="set-master" min="0" max="100"></label>
+      <label class="setting"><span>Music volume</span><input type="range" id="set-music" min="0" max="100"></label>
+      <label class="setting"><span>Effects volume</span><input type="range" id="set-sfx" min="0" max="100"></label>
+      <label class="setting check"><span>Mute all audio</span><input type="checkbox" id="set-mute"></label>
+      <label class="setting check"><span>Screen shake</span><input type="checkbox" id="set-shake"></label>
+      <label class="setting"><span>Touch controls</span>
+        <select id="set-touch"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+      <div class="actions">
+        <button class="btn danger" id="btn-reset">Erase saved progress</button>
+        <button class="btn primary" data-act="back">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="credits" class="screen modal-screen">
+    <div class="panel">
+      <header><h2>Credits</h2><button class="x" data-act="back" aria-label="Close">×</button></header>
+      <p><b>Dungeon Escape</b> began as a Java terminal project for Data Structures &amp; Algorithms and was rebuilt as a browser game.</p>
+      <p>All artwork is drawn procedurally in code. All music and sound effects are synthesised live with the Web Audio API. No third-party assets are used.</p>
+      <p class="muted">Visual inspiration: isometric dark-fantasy dungeon dioramas.</p>
+      <div class="actions"><button class="btn primary" data-act="back">Back</button></div>
+    </div>
+  </section>
+
+  <!-- ===== HUD ===== -->
+  <section id="hud" class="hud">
+    <div class="hud-tl">
+      <div class="hpwrap" title="Health">
+        <div class="hpbar"><i id="hp-ghost"></i><i id="hp-fill"></i><span id="hp-text">100 / 100</span></div>
+      </div>
+      <div class="stats">
+        <span class="chip" title="Equipped weapon"><img id="hud-weapon-icon" alt=""><b id="hud-attack">10</b> attack · <em id="hud-weapon">Old Blade</em></span>
+        <span class="chip" title="Damage reduction"><img id="hud-armor-icon" alt=""><b id="hud-armor">0%</b> guard</span>
+      </div>
+    </div>
+    <div class="hud-tc">
+      <div class="levelname"><span id="hud-level">Level 1</span><em id="hud-levelname"></em></div>
+      <div class="scoreline">Score <b id="hud-score">0</b> · Time <b id="hud-time">0:00</b></div>
+    </div>
+    <div class="hud-tr">
+      <button class="icon-btn" id="btn-dsa" title="DSA Lab (Tab)">DSA</button>
+      <button class="icon-btn" id="btn-inv" title="Inventory (I)">Bag</button>
+      <button class="icon-btn" id="btn-mute" title="Sound (M)">Snd</button>
+      <button class="icon-btn" id="btn-pause" title="Pause (Esc)">II</button>
+    </div>
+    <aside class="objectives" id="objectives" aria-label="Objectives"></aside>
+    <div class="hud-bl">
+      <button class="slot" id="slot-potion" title="Drink Health Potion (H)"><img id="ic-potion" alt=""><b id="q-potion">0</b><kbd>H</kbd></button>
+      <div class="slot ro" title="Silver Key"><img id="ic-silver" alt=""><b id="q-silver">0</b></div>
+      <div class="slot ro" title="Dungeon Key"><img id="ic-dungeon" alt=""><b id="q-dungeon">0</b></div>
+      <div class="slot ro" title="Treasure collected"><img id="ic-gold" alt=""><b id="q-gold">0</b></div>
+    </div>
+    <div class="prompt" id="prompt"></div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+  </section>
+
+  <!-- ===== DSA lab ===== -->
+  <aside id="dsa" class="dsa" hidden>
+    <header><h3>DSA Lab</h3><button class="x" id="dsa-close" aria-label="Close">×</button></header>
+    <div class="seg" id="dsa-algo">
+      <button data-algo="bfs" class="on">BFS</button><button data-algo="dfs">DFS</button><button data-algo="dijkstra">Dijkstra</button>
+    </div>
+    <label class="row"><span>Target</span><select id="dsa-target"></select></label>
+    <label class="row"><span>Speed</span><input type="range" id="dsa-speed" min="5" max="150" value="30"></label>
+    <div class="row btns"><button class="btn sm primary" id="dsa-run">Run</button><button class="btn sm" id="dsa-compare">Compare all</button><button class="btn sm" id="dsa-clear">Clear</button></div>
+    <label class="check"><input type="checkbox" id="dsa-costs" checked> Terrain costs</label>
+    <label class="check"><input type="checkbox" id="dsa-epaths" checked> Enemy paths</label>
+    <div class="dsa-out" id="dsa-out"></div>
+    <div class="dsa-legend"><i class="v"></i>visited <i class="f"></i>frontier <i class="c"></i>current <i class="p"></i>path</div>
+  </aside>
+
+  <!-- ===== inventory ===== -->
+  <section id="inventory" class="screen modal-screen">
+    <div class="panel wide">
+      <header><h2>Inventory</h2><button class="x" data-act="close-inv" aria-label="Close">×</button></header>
+      <div class="inv-top" id="inv-stats"></div>
+      <div id="inv-grid" class="invgrid"></div>
+      <p class="muted">Click a weapon or shield to equip it. Click a potion to drink it. Press E beside a gate to use a Silver Key; the Dungeon Key is used automatically at the exit.</p>
+    </div>
+  </section>
+
+  <!-- ===== pause / end screens ===== -->
+  <section id="pause" class="screen modal-screen">
+    <div class="panel">
+      <header><h2>Paused</h2></header>
+      <div class="stack">
+        <button class="btn primary" data-act="resume">Resume</button>
+        <button class="btn" data-act="restart">Restart Level</button>
+        <button class="btn" data-act="pause-settings">Settings</button>
+        <button class="btn" data-act="pause-howto">How to Play</button>
+        <button class="btn" data-act="menu">Quit to Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameover" class="screen modal-screen dark">
+    <div class="panel">
+      <h2 class="big red">You Have Fallen</h2>
+      <p id="go-text" class="muted">The dungeon claims another soul.</p>
+      <div class="stack">
+        <button class="btn primary" data-act="restart">Try Again</button>
+        <button class="btn" data-act="menu">Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="complete" class="screen modal-screen">
+    <div class="panel wide">
+      <h2 class="big gold" id="cp-title">Level Complete</h2>
+      <div class="stars" id="cp-stars"></div>
+      <table class="breakdown" id="cp-table"></table>
+      <div class="actions">
+        <button class="btn" data-act="restart">Replay</button>
+        <button class="btn" data-act="menu">Main Menu</button>
+        <button class="btn primary" data-act="next" id="cp-next">Next Level</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="victory" class="screen modal-screen dark">
+    <div class="panel wide victory">
+      <h2 class="big gold">You Escaped the Abyss</h2>
+      <p class="story" id="vic-story"></p>
+      <table class="breakdown" id="vic-table"></table>
+      <div class="actions"><button class="btn primary" data-act="menu">Return to the Surface</button></div>
+    </div>
+  </section>
+
+  <!-- title card + fade + touch -->
+  <div id="titlecard" class="titlecard"><small id="tc-num"></small><h2 id="tc-name"></h2><p id="tc-story"></p></div>
+  <div id="fade" class="fade"></div>
+  <div id="touch" class="touch" hidden>
+    <div id="stick" class="stick"><i id="knob"></i></div>
+    <div class="tbtns">
+      <button data-t="attack" class="tb big">Hit</button>
+      <button data-t="interact" class="tb">Use</button>
+      <button data-t="potion" class="tb">Heal</button>
+      <button data-t="undo" class="tb">Undo</button>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
